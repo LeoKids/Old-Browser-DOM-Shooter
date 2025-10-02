@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Old Browser DOM Shooter</title>
+  <style>
+    body { background:#000; color:#fff; text-align:center; }
+    #game { 
+      position:relative; 
+      width:400px; 
+      height:300px; 
+      margin:0 auto; 
+      background:#111; 
+      overflow:hidden; 
+    }
+    .player { position:absolute; width:40px; height:20px; background:#0f0; }
+    .bullet { position:absolute; width:4px; height:10px; background:#ff0; }
+    .enemy { position:absolute; width:40px; height:20px; background:#f00; }
+  </style>
+</head>
+<body>
+  <h2>Old Browser DOM Shooter</h2>
+  <p>Arrow keys to move, Space to shoot</p>
+  <div id="game"></div>
+  <p id="score">Score: 0</p>
+
+  <script type="text/javascript">
+  var game = document.getElementById("game");
+  var scoreEl = document.getElementById("score");
+
+  // Player
+  var player = document.createElement("div");
+  player.className = "player";
+  game.appendChild(player);
+  var px = 180, py = 260;
+
+  // State
+  var bullets = [];
+  var enemies = [];
+  var keys = {};
+  var score = 0;
+
+  document.onkeydown = function(e){ keys[e.keyCode] = true; };
+  document.onkeyup   = function(e){ keys[e.keyCode] = false; };
+
+  function shoot(){
+    var b = document.createElement("div");
+    b.className = "bullet";
+    b.style.left = (px+18)+"px";
+    b.style.top  = (py-10)+"px";
+    game.appendChild(b);
+    bullets.push(b);
+  }
+
+  function spawnEnemy(){
+    var e = document.createElement("div");
+    e.className = "enemy";
+    var ex = Math.floor(Math.random()*360);
+    e.style.left = ex+"px";
+    e.style.top  = "0px";
+    game.appendChild(e);
+    enemies.push(e);
+  }
+
+  function update(){
+    // Player move
+    if(keys[37] && px>0) px-=4; // left
+    if(keys[39] && px<360) px+=4; // right
+
+    player.style.left = px+"px";
+    player.style.top  = py+"px";
+
+    // Shooting
+    if(keys[32]){
+      if(!player.cooldown){ shoot(); player.cooldown=10; }
+    }
+    if(player.cooldown) player.cooldown--;
+
+    // Bullets move
+    for(var i=0;i<bullets.length;i++){
+      var b=bullets[i];
+      var y=parseInt(b.style.top)-6;
+      b.style.top=y+"px";
+      if(y<0){ game.removeChild(b); bullets.splice(i,1); i--; }
+    }
+
+    // Enemies move
+    for(var j=0;j<enemies.length;j++){
+      var e=enemies[j];
+      var y=parseInt(e.style.top)+2;
+      e.style.top=y+"px";
+      if(y>300){ alert("Game Over! Score:"+score); reset(); return; }
+    }
+
+    // Collisions
+    for(var bi=0; bi<bullets.length; bi++){
+      var bx=parseInt(bullets[bi].style.left), by=parseInt(bullets[bi].style.top);
+      for(var ei=0; ei<enemies.length; ei++){
+        var ex=parseInt(enemies[ei].style.left), ey=parseInt(enemies[ei].style.top);
+        if(bx<ex+40 && bx+4>ex && by<ey+20 && by+10>ey){
+          game.removeChild(bullets[bi]); bullets.splice(bi,1);
+          game.removeChild(enemies[ei]); enemies.splice(ei,1);
+          score+=10; scoreEl.innerHTML="Score: "+score;
+          bi--; break;
+        }
+      }
+    }
+  }
+
+  function loop(){ update(); }
+  function reset(){
+    // Remove bullets/enemies
+    for(var i=0;i<bullets.length;i++) game.removeChild(bullets[i]);
+    for(var j=0;j<enemies.length;j++) game.removeChild(enemies[j]);
+    bullets=[]; enemies=[];
+    px=180; py=260; score=0;
+    scoreEl.innerHTML="Score: 0";
+  }
+
+  setInterval(loop,30);
+  setInterval(spawnEnemy,2000);
+  </script>
+</body>
+</html>
